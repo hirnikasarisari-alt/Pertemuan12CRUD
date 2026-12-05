@@ -22,11 +22,11 @@ class MahasiswaController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nim' => 'required|unique:mahasiswas,nim',
-            'nama' => 'required',
-            'prodi' => 'required',
-            'email' => 'required|email|unique:mahasiswas,email'
-        ]);
+         'nim' => 'required|string|max:20|unique:mahasiswas,nim',
+         'nama' => 'required|string|max:100',
+         'prodi' => 'required|string|max:100',
+         'email' => 'required|email|max:100|unique:mahasiswas,email'
+       ]);
 
         $mahasiswa = Mahasiswa::create($validated);
 
@@ -64,17 +64,20 @@ class MahasiswaController extends Controller
         }
 
         $validated = $request->validate([
-            'nim' => [
-                'required',
-                Rule::unique('mahasiswas', 'nim')->ignore($mahasiswa->id)
-            ],
-            'nama' => 'required',
-            'prodi' => 'required',
-            'email' => [
-                'required',
-                'email',
-                Rule::unique('mahasiswas', 'email')->ignore($mahasiswa->id)
-            ]
+        'nim' => [
+        'required',
+        'string',
+        'max:20',
+        Rule::unique('mahasiswas', 'nim')->ignore($mahasiswa->id)
+        ],
+        'nama' => 'required|string|max:100',
+        'prodi' => 'required|string|max:100',
+        'email' => [
+        'required',
+        'email',
+        'max:100',
+        Rule::unique('mahasiswas', 'email')->ignore($mahasiswa->id)
+       ]
         ]);
 
         $mahasiswa->update($validated);
@@ -102,4 +105,27 @@ class MahasiswaController extends Controller
             'message' => 'Data mahasiswa berhasil dihapus'
         ]);
     }
+
+    // Mencari mahasiswa berdasarkan NIM (Pencegahan SQL Injection)
+public function search(Request $request)
+{
+    $request->validate([
+        'nim' => 'required|string|max:20'
+    ]);
+
+    $nim = $request->nim;
+
+    $mahasiswa = Mahasiswa::where('nim', $nim)->first();
+
+    if (!$mahasiswa) {
+        return response()->json([
+            'message' => 'Data mahasiswa tidak ditemukan'
+        ], 404);
+    }
+
+    return response()->json([
+        'message' => 'Data mahasiswa berhasil ditemukan',
+        'data' => $mahasiswa
+    ]);
+}
 }
